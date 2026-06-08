@@ -1,0 +1,77 @@
+@extends('layouts.main')
+@section('title', 'Create Task')
+
+@section('content')
+    <main id="main" class="main">
+
+        @include('partials.card_header', [
+            'title' => 'Create Task',
+            'breadcrumbs' => [
+                'Task Master' => route('retail.task-master.index'),
+                'Create' => null,
+            ],
+            'back_url' => route('retail.task-master.index'),
+        ])
+
+        @include('partials.alert.index')
+
+        <section class="section">
+            <form action="{{ route('retail.task-master.store') }}" method="POST">
+                @csrf
+                <div class="card shadow-sm border-0">
+                    <div class="card-header bg-white py-3 border-bottom">
+                        <h5 class="card-title mb-0 text-primary fw-bold">
+                            <i class="bi bi-plus-circle me-1"></i> New Task
+                        </h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Phase <span class="text-danger">*</span></label>
+                                <select name="retail_phase_master_id" class="form-select select2 @error('retail_phase_master_id') is-invalid @enderror" required>
+                                    <option value="">Select Phase</option>
+                                    @foreach ($phases as $p)
+                                        <option value="{{ $p->id }}" {{ old('retail_phase_master_id') == $p->id ? 'selected' : '' }}>
+                                            {{ $p->name }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                                @error('retail_phase_master_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Task Name <span class="text-danger">*</span></label>
+                                <input type="text" name="name" class="form-control @error('name') is-invalid @enderror"
+                                    value="{{ old('name') }}" placeholder="e.g. Lead, Enquiry, Quotation" required>
+                                @error('name')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-bold">Sort Order</label>
+                                <input type="number" min="0" name="sort_order" class="form-control" value="{{ old('sort_order', 0) }}">
+                            </div>
+                        </div>
+
+                        <div class="mt-4">
+                            @include('retail.partials.form_builder', [
+                                'builderId' => 'taskFormBuilder',
+                                'inputName' => 'form_schema_json',
+                                'initial'   => [],
+                                'title'     => 'Form Fields (filled when this task runs)',
+                            ])
+                        </div>
+
+                        <div class="text-center mt-5 mb-3">
+                            <a href="{{ route('retail.task-master.index') }}" class="btn btn-white border border-dark px-5 py-2 fw-bold me-2">Cancel</a>
+                            <button type="submit" class="btn btn-primary text-white px-5 py-2 fw-bold shadow">SAVE</button>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </section>
+    </main>
+@endsection
+
+@push('scripts')
+<script>
+    $(document).ready(function () { $('.select2').select2({ width: '100%' }); });
+</script>
+@endpush

@@ -1,0 +1,279 @@
+@push('scripts')
+    <script>
+        $(document).on('click', '.removeAttachment', function() {
+
+            let row = $(this).closest('.attachment-row');
+
+            let attachmentId = row.data('id');
+            let attachIndex = 1;
+            if (!confirm('Delete this attachment?')) {
+                return;
+            }
+
+            $.ajax({
+                url: '/retail/sales-order/attachment/' + attachmentId,
+                type: 'DELETE',
+
+                data: {
+                    _token: $('meta[name="csrf-token"]').attr('content')
+                },
+
+                success: function(response) {
+
+                    row.remove();
+
+                    // IF NO ATTACHMENT LEFT THEN SHOW FILE INPUT
+                    if ($('#attachment-wrapper .attachment-row').length == 0) {
+
+                        $('#attachment-wrapper').append(`
+                   <div class="mb-2 row g-2 attachment-row">
+        <div class="col-md-6">
+            <input type="file" name="attachments[${attachIndex}][file]" class="form-control">
+        </div>
+
+        <div class="col-md-5">
+            <input type="text" name="attachments[${attachIndex}][remark]" class="form-control">
+        </div>
+
+        <div class="gap-2 col-md-1 d-flex">
+            <button type="button" class="btn btn-success addAttachment">+</button>
+            <button type="button" class="btn btn-danger removeAttachment">-</button>
+        </div>
+    </div>
+                `);
+                    }
+                },
+
+                error: function() {
+                    alert('Delete failed');
+                }
+            });
+
+        });
+    </script>
+    <script>
+        $(document).ready(function() {
+
+            $('#buyer_state').on('change select2:select', function() {
+
+                let selected = $(this).find(':selected');
+                let code = selected.data('code') || '';
+
+                $('#buyer_state_code').val(code);
+
+                updateSummary(); // 🔥 MUST
+            });
+
+        });
+        let paymentIndex = 1;
+
+        // ADD ROW
+        $(document).on('click', '.addPayment', function() {
+
+            if (getTotalPercent() >= 100) {
+                alert('Total already 100%');
+                return;
+            }
+
+            let row = `
+    <div class="mb-2 row payment-row">
+        <div class="col-md-3">
+            <select name="payments[${paymentIndex}][source]" class="form-control select2" required>
+                <option value="Quotation">Direct</option>
+            </select>
+        </div>
+
+        <div class="col-md-3">
+            <select name="payments[${paymentIndex}][type]" class="form-control select2" required>
+                <option value="">Select</option>
+               @foreach ($terms_of_payments as $termspayments)
+                                            <option value="{{ $termspayments->name }}">
+                                                {{ $termspayments->name }}
+                                            </option>
+                                        @endforeach
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <input type="number" name="payments[${paymentIndex}][percent]"
+                   class="form-control payment-percent" placeholder="%" required>
+        </div>
+
+        <div class="col-md-3">
+            <input type="text" name="payments[${paymentIndex}][remark]" class="form-control">
+        </div>
+
+        <div class="gap-2 col-md-1 d-flex">
+            <button type="button" class="btn btn-success addPayment">+</button>
+            <button type="button" class="btn btn-danger removePayment">-</button>
+        </div>
+    </div>`;
+
+            $('#paymentContainer').append(row);
+            paymentIndex++;
+        });
+
+        // REMOVE
+        $(document).on('click', '.removePayment', function() {
+            $(this).closest('.payment-row').remove();
+            updatePercentUI();
+        });
+
+        // CALCULATE TOTAL %
+        $(document).on('input', '.payment-percent', function() {
+            updatePercentUI();
+        });
+
+        function getTotalPercent() {
+            let total = 0;
+            $('.payment-percent').each(function() {
+                total += parseFloat($(this).val()) || 0;
+            });
+            return total;
+        }
+
+        function updatePercentUI() {
+            let total = getTotalPercent();
+
+            $('#total_percent').text(total);
+
+            // ADD BUTTON CONTROL
+            if (total >= 100) {
+                $('.addPayment').prop('disabled', true);
+            } else {
+                $('.addPayment').prop('disabled', false);
+            }
+
+            // 🔥 SUBMIT BUTTON CONTROL
+            if (total === 100) {
+                $('#submitBtn').prop('disabled', false);
+            } else {
+                $('#submitBtn').prop('disabled', true);
+            }
+        }
+    </script>
+    <script>
+        let attachIndex = 1;
+
+        $(document).on('click', '.addAttachment', function() {
+
+            let row = `
+    <div class="mb-2 row g-2 attachment-row">
+        <div class="col-md-6">
+            <input type="file" name="attachments[${attachIndex}][file]" class="form-control">
+        </div>
+
+        <div class="col-md-5">
+            <input type="text" name="attachments[${attachIndex}][remark]" class="form-control">
+        </div>
+
+        <div class="gap-2 col-md-1 d-flex">
+            <button type="button" class="btn btn-success addAttachment">+</button>
+            <button type="button" class="btn btn-danger removeAttachment">-</button>
+        </div>
+    </div>`;
+
+            $('#attachmentContainer').append(row);
+            attachIndex++;
+        });
+
+        $(document).on('click', '.removeNewAttachment', function() {
+            $(this).closest('.attachment-row').remove();
+        });
+    </script>
+    <script>
+        document.addEventListener('change', function(e) {
+
+            if (e.target && e.target.id === 'sameAsBuyer') {
+
+                if (e.target.checked) {
+
+                    document.querySelector('[name=consignee_name]').value =
+                        document.querySelector('[name=buyer_name]').value;
+
+                    document.querySelector('[name=consignee_mobile]').value =
+                        document.querySelector('[name=buyer_mobile]').value;
+
+                    document.querySelector('[name=consignee_gst]').value =
+                        document.querySelector('[name=buyer_gst]').value;
+
+                    document.querySelector('[name=consignee_address]').value =
+                        document.querySelector('[name=buyer_address]').value;
+
+                    document.querySelector('[name=consignee_pincode]').value =
+                        document.querySelector('[name=buyer_pincode]').value;
+
+                    document.querySelector('[name=consignee_city]').value =
+                        document.querySelector('[name=buyer_city]').value;
+
+                    document.querySelector('[name=consignee_state]').value =
+                        document.querySelector('[name=buyer_state]').value;
+
+                    document.querySelector('[name=consignee_state_code]').value =
+                        document.querySelector('[name=buyer_state_code]').value;
+                }
+
+            }
+
+        });
+    </script>
+    <script>
+        $(document).ready(function() {
+
+            $('#enquirySelect').on('change', function() {
+
+                let enquiryId = $(this).val();
+
+                if (!enquiryId) return;
+
+                $.ajax({
+                    url: '/get-enquiry/' + enquiryId,
+                    type: 'GET',
+                    success: function(res) {
+
+                        // Dealer
+                        $('#dealer_name').text(res.dealer?.name || '');
+                        $('#dealer_email').text(res.dealer?.email || '');
+                        $('#dealer_mobile').text(res.dealer?.mobile || '');
+                        $('#dealer_address').text(res.dealer?.address || '');
+
+                        // Enquiry
+                        $('#enq_no').text(res.enquiry?.enq_no || '');
+                        $('#enq_date').text(res.enquiry?.enq_date || '');
+                        $('#enq_name').text(res.enquiry?.enquiry_name || '');
+                        $('#enq_amount').text(res.enquiry?.grand_total_amount || '');
+
+
+
+                        $('#dealer_id').val(res.dealer?.id || '');
+                        $('#buyer_name').val(res.dealer?.name || '');
+                        $('#buyer_mobile').val(res.dealer?.mobile || '');
+                        $('#buyer_gst').val(res.dealer?.gstin || '');
+                        $('#buyer_address').val(res.dealer?.address || '');
+                        $('#buyer_pincode').val(res.dealer?.pincode || '');
+                        $('#buyer_city').val(res.dealer?.city || '');
+                        $('#buyer_state').val(res.dealer?.state || '');
+                        $('#buyer_state_code').val(res.dealer?.state_code || '');
+                    },
+                    error: function() {
+                        alert('Failed to fetch enquiry data');
+                    }
+                });
+
+            });
+
+        });
+    </script>
+    {{-- ================= JS ================= --}}
+@endpush
+@push('scripts')
+    <script>
+        $(document).ready(function() {
+
+            @if (isset($enquiry))
+                $('#enquirySelect').val('{{ $enquiry->id }}').trigger('change');
+            @endif
+
+        });
+    </script>
+@endpush
